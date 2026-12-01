@@ -1,8 +1,5 @@
 use colored::Colorize;
-use std::{
-    fs::File,
-    io::Write,
-};
+use std::{fs::File, io::Write};
 
 use chrono::{self, FixedOffset, TimeZone, Utc};
 use clap::{Parser, Subcommand};
@@ -12,20 +9,7 @@ mod day1;
 mod day10;
 mod day11;
 mod day12;
-mod day13;
-mod day14;
-mod day15;
-mod day16;
-mod day17;
-mod day18;
-mod day19;
 mod day2;
-mod day20;
-mod day21;
-mod day22;
-mod day23;
-mod day24;
-mod day25;
 mod day3;
 mod day4;
 mod day5;
@@ -70,7 +54,7 @@ enum Commands {
 fn main() {
     let args = Cli::parse();
 
-    let days: [Box<dyn Fn(bool, u32) -> Result<(), String>>; 25] = [
+    let days: [Box<dyn Fn(bool, u32) -> Result<(), String>>; 12] = [
         create_day(Lazy::force(&day1::DAY)),
         create_day(Lazy::force(&day2::DAY)),
         create_day(Lazy::force(&day3::DAY)),
@@ -83,20 +67,9 @@ fn main() {
         create_day(Lazy::force(&day10::DAY)),
         create_day(Lazy::force(&day11::DAY)),
         create_day(Lazy::force(&day12::DAY)),
-        create_day(Lazy::force(&day13::DAY)),
-        create_day(Lazy::force(&day14::DAY)),
-        create_day(Lazy::force(&day15::DAY)),
-        create_day(Lazy::force(&day16::DAY)),
-        create_day(Lazy::force(&day17::DAY)),
-        create_day(Lazy::force(&day18::DAY)),
-        create_day(Lazy::force(&day19::DAY)),
-        create_day(Lazy::force(&day20::DAY)),
-        create_day(Lazy::force(&day21::DAY)),
-        create_day(Lazy::force(&day22::DAY)),
-        create_day(Lazy::force(&day23::DAY)),
-        create_day(Lazy::force(&day24::DAY)),
-        create_day(Lazy::force(&day25::DAY)),
     ];
+
+    rayon::ThreadPoolBuilder::new().build_global().unwrap();
 
     // let default_parallelism_approx = available_parallelism().unwrap().get();
 
@@ -115,7 +88,7 @@ fn main() {
             let current_time = Utc::now();
             // let fetch_config = get_fetch_config();
             for (day, dayfun) in days.iter().enumerate() {
-                let day = day+1;
+                let day = day + 1;
                 let runday = match Lazy::force(&FETCH_CONFIG) {
                     Some(conf) => {
                         let release_time = FixedOffset::west_opt(5 * 60 * 60)
@@ -155,7 +128,6 @@ fn main() {
         }
     }
 }
-
 
 // let client = reqwest::Client::new();
 //                     let res = match client

@@ -11,8 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
-    - name: install cbc
-      run: sudo apt-get install coinor-libcbc-dev
     - name: Build
       run: cargo build --verbose --release
     - name: Setup SSH
@@ -21,7 +19,7 @@ jobs:
           host: github.com
           private-key: ${{ secrets.SSH_PRIVATE_KEY }}
     - name: Get inputs
-      run: git clone git@github.com:astaugaard/aoc2026_inputs.git
+      run: git clone git@github.com:erinstaugaard/aoc2026_inputs.git
     - name: Move inputs
       run: mv aoc2025_inputs inputs
     - name: Run tests

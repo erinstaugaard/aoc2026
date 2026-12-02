@@ -21,7 +21,7 @@ pub struct FetchConfig {
     pub oauthkey: String,
 }
 
-pub static FETCH_CONFIG: Lazy<Option<FetchConfig>> = Lazy::new(|| get_fetch_config());
+pub static FETCH_CONFIG: Lazy<Option<FetchConfig>> = Lazy::new(get_fetch_config);
 
 fn get_fetch_config() -> Option<FetchConfig> {
     let content = fs::read_to_string("AOC_FETCH_CONFIG").ok()?;

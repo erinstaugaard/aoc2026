@@ -2,6 +2,8 @@ use bitvec::vec::BitVec;
 use core::iter::FromIterator;
 use itertools::Itertools;
 use once_cell::sync::Lazy;
+use rayon::iter::ParallelIterator;
+use rayon::iter::IntoParallelIterator;
 
 use crate::day;
 
@@ -36,11 +38,12 @@ fn part_a(input: &Input) -> Option<String> {
 }
 
 fn part_b(input: &Input) -> Option<String> {
-    let mut count = 0;
+    // let mut count = 0;
 
     let size = input.len();
 
-    for i in 0..size {
+    let count: u32 = (0..size).into_par_iter().map(|i| {
+        let mut count = 0;
         for j in 0..size {
             if !input[i][j] {
                 continue;
@@ -66,7 +69,8 @@ fn part_b(input: &Input) -> Option<String> {
                 }
             }
         }
-    }
+        count
+    }).sum();
 
     Some(count.to_string())
 }

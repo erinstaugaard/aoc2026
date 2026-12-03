@@ -16,6 +16,7 @@ fn part_a(input: &Input) -> Option<String> {
     let mut input = input.clone();
 
     radsort::sort(&mut input);
+    // input.sort_unstable();
 
     let mut counts = input.iter().dedup_with_count().collect_vec();
 
@@ -30,6 +31,7 @@ fn part_b(input: &Input) -> Option<String> {
     let mut input = input.clone();
 
     radsort::sort(&mut input);
+    // input.sort_unstable();
 
     let mut counts = input.iter().dedup_with_count().collect_vec();
 

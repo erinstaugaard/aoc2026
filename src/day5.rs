@@ -18,7 +18,7 @@ type Input = Vec<Operation>;
 fn parser(input: String, _verbose: bool) -> Result<Input, String> {
     Ok(input
         .split_whitespace()
-        .map(|word| match &word[1..word.len() - 1].as_bytes() {
+        .map(|word| match &word.as_bytes()[1..word.len() - 1] {
             [b'b', b'k', b's', b'p'] => Operation::Bksp,
             [b'o', b'c', b't'] => Operation::Oct,
             [c] => Operation::Num((c - b'0') as u32),

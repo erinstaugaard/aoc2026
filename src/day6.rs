@@ -221,7 +221,6 @@ fn part_b(input: &Input) -> Option<String> {
     find_loc_of(input, 2026, [47, 29, 56], [30, 59, 35])
 }
 
-
 pub static DAY: Lazy<day::Day<Input>> = Lazy::new(|| day::Day {
     // do not touch
     parser: Box::new(parser),

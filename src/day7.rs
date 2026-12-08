@@ -384,8 +384,8 @@ mod tests {
         assert!(input == res);
     }
 
-    // #[test]
-    // fn finalanswer() {
-    //     utils::finalanswer(6, &DAY, Some("1538"), Some("43,38"), true);
-    // }
+    #[test]
+    fn finalanswer() {
+        utils::finalanswer(7, &DAY, Some("15589,12211"), Some("15026,12341"), true);
+    }
 }

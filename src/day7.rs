@@ -96,6 +96,11 @@ fn rref(mat: &mut Matrix) {
     while h > 0 {
         let (col, v) = *mat.rows[h].first().unwrap();
 
+        if col >= mat.cols {
+            h -= 1;
+            continue;
+        }
+
         for r in 0..h {
             if let Some(value) =
                 mat.rows[r]
@@ -189,13 +194,13 @@ fn compute_location<'a>(
     locs: &mut HashMap<&'a str, (i32, i32)>,
     visiting: &mut HashSet<&'a str>,
 ) -> Option<(i32, i32)> {
-    if visiting.contains(arg) {
-        return None;
-    }
-
     if let Some(loc) = locs.get(arg) {
         return Some(*loc);
     };
+
+    if visiting.contains(arg) {
+        return None;
+    }
 
     let locations = input.get(arg)?;
 
@@ -226,11 +231,29 @@ fn compute_location<'a>(
         }
     };
 
-    locs.insert(arg, location);
+    assert!(locs.insert(arg, location).is_none());
 
     visiting.remove(arg);
 
     Some(location)
+}
+
+fn find_location<'a>(input: &'a Input, arg: &'a str) -> (i32, i32) {
+    let mut locs = HashMap::new();
+
+    compute_location(input, arg, &mut locs, &mut HashSet::new()).unwrap_or_else(|| {
+        let (mut mat, map) = input_to_mat(input, arg, &mut locs);
+
+        rref(&mut mat);
+
+
+        let (x, y) = match mat.rows[0].as_slice() {
+            [(_, a), (3000, x), (3001, y)] => (x / a, y / a),
+            _ => panic!("ahahahahha"),
+        };
+
+        (x as i32, y as i32)
+    })
 }
 
 fn part_a(input: &Input) -> Option<String> {
@@ -246,7 +269,7 @@ fn get_id_location<'a>(point: &'a str, id: &mut usize, map: &mut HashMap<&'a str
     match map.get(point) {
         None => {
             let oid = *id;
-            *id += 2;
+            *id += 1;
             map.insert(point, oid);
 
             oid
@@ -258,63 +281,206 @@ fn get_id_location<'a>(point: &'a str, id: &mut usize, map: &mut HashMap<&'a str
 fn sort_row(mut row: Vec<(usize, i64)>) -> Vec<(usize, i64)> {
     row.sort_unstable();
 
+    // let mut i = 0;
+
+    // while i < row.len() - 1 {
+    //     if row[i].0 == row[i + 1].0 {
+    //         row.remove(i + 1);
+    //         continue;
+    //     }
+    //     i += 1;
+    // }
+
     row
 }
 
-fn input_to_mat<'a>(input: &'a Input) -> (Matrix, HashMap<&'a str, usize>) {
+fn input_to_mat<'a>(
+    input: &'a Input,
+    arg: &'a str,
+    locs: &mut HashMap<&'a str, (i32, i32)>,
+) -> (Matrix, HashMap<&'a str, usize>) {
     let mut id = 0;
     let mut map: HashMap<&str, usize> = HashMap::new();
+    let mut visiting = HashSet::new();
 
-    let _ = get_id_location("X", &mut id, &mut map);
+    // Ensure target variable ("X") is always column 0
+    let _ = get_id_location(arg, &mut id, &mut map);
 
-    let rows = input
-        .iter()
-        .flat_map(|(v, ls)| ls.iter().map(move |l| (v, l)))
-        .flat_map(|(v, l)| {
-            let xid = get_id_location(v, &mut id, &mut map);
+    let mut rows = Vec::new();
+
+    for (v, ls) in input {
+        let v_known = compute_location(input, v, locs, &mut visiting);
+
+        for l in ls {
+            let mut row: Vec<(usize, i64)> = Vec::new();
+            let mut cx: i64 = 0;
+            let mut cy: i64 = 0;
+
             match l {
-                Locations::At((x, y)) => [
-                    vec![(xid, 1), (3000, *x as i64)],
-                    vec![(xid + 1, 1), (3000, *y as i64)],
-                ],
-                Locations::Offset((x, y), point) => {
-                    // x = o + ox
-                    let pid = get_id_location(point, &mut id, &mut map);
-                    [
-                        sort_row(vec![(xid, 1), (pid, -1), (3000, *x as i64)]),
-                        sort_row(vec![(xid + 1, 1), (pid + 1, -1), (3000, *y as i64)]),
-                    ]
+                Locations::At(_) => continue, // Already known; provides no constraints for other variables
+                Locations::Offset((ox, oy), point) => {
+                    let p_known = compute_location(input, point, locs, &mut visiting);
+
+                    // Skip if both sides are already known
+                    if v_known.is_some() && p_known.is_some() {
+                        continue;
+                    }
+
+                    // Equation: v - point - offset = 0
+                    match v_known {
+                        Some((vx, vy)) => {
+                            cx -= vx as i64;
+                            cy -= vy as i64;
+                        }
+                        None => row.push((get_id_location(v, &mut id, &mut map), 1)),
+                    }
+
+                    match p_known {
+                        Some((px, py)) => {
+                            cx += px as i64;
+                            cy += py as i64;
+                        }
+                        None => row.push((get_id_location(point, &mut id, &mut map), -1)),
+                    }
+
+                    cx += *ox as i64;
+                    cy += *oy as i64;
                 }
                 Locations::Between(a, b) => {
-                    let aid = get_id_location(a, &mut id, &mut map);
-                    let bid = get_id_location(b, &mut id, &mut map);
+                    let a_known = compute_location(input, a, locs, &mut visiting);
+                    let b_known = compute_location(input, b, locs, &mut visiting);
 
-                    [
-                        sort_row(vec![(xid, 2), (aid, -1), (bid, -1)]),
-                        sort_row(vec![(xid + 1, 2), (aid + 1, -1), (bid + 1, -1)]),
-                    ]
+                    // Skip if all three variables are already known
+                    if v_known.is_some() && a_known.is_some() && b_known.is_some() {
+                        continue;
+                    }
+
+                    // Equation: 2*v - a - b = 0
+                    match v_known {
+                        Some((vx, vy)) => {
+                            cx -= 2 * (vx as i64);
+                            cy -= 2 * (vy as i64);
+                        }
+                        None => row.push((get_id_location(v, &mut id, &mut map), 2)),
+                    }
+
+                    match a_known {
+                        Some((ax, ay)) => {
+                            cx += ax as i64;
+                            cy += ay as i64;
+                        }
+                        None => row.push((get_id_location(a, &mut id, &mut map), -1)),
+                    }
+
+                    match b_known {
+                        Some((bx, by)) => {
+                            cx += bx as i64;
+                            cy += by as i64;
+                        }
+                        None => row.push((get_id_location(b, &mut id, &mut map), -1)),
+                    }
                 }
             }
-        })
-        .collect_vec();
 
-    (Matrix { cols: id - 1, rows }, map)
+            if cx != 0 {
+                row.push((3000, cx));
+            }
+            if cy != 0 {
+                row.push((3001, cy));
+            }
+
+            rows.push(sort_row(row));
+        }
+    }
+
+    (Matrix { cols: id, rows }, map)
 }
+// fn input_to_mat<'a>(
+//     input: &'a Input,
+//     arg: &'a str,
+//     locs: &mut HashMap<&'a str, (i32, i32)>,
+// ) -> (Matrix, HashMap<&'a str, usize>) {
+//     let mut id = 0;
+//     let mut map: HashMap<&str, usize> = HashMap::new();
+//     let mut visiting = HashSet::new();
+
+//     let _ = get_id_location(arg, &mut id, &mut map);
+
+//     let rows = input
+//         .iter()
+//         .flat_map(|(v, ls)| ls.iter().map(move |l| (v, l)))
+//         .collect_vec();
+
+//     let rows = rows
+//         .into_iter()
+//         .flat_map(|(v, l)| match l {
+//             Locations::At(_) => None,
+//             Locations::Offset((x, y), point) => {
+//                 if let None = compute_location(input, point, locs, dbg!(&mut visiting)) {
+//                     let xid = get_id_location(v, &mut id, &mut map);
+//                     let pid = get_id_location(point, &mut id, &mut map);
+//                     Some(sort_row(vec![
+//                         (xid, 1),
+//                         (pid, -1),
+//                         (3000, *x as i64),
+//                         (3001, *y as i64),
+//                     ]))
+//                 } else {
+//                     None
+//                 }
+//             }
+//             Locations::Between(a, b) => {
+//                 match (
+//                     compute_location(input, a, locs, &mut visiting),
+//                     compute_location(input, b, locs, &mut visiting),
+//                 ) {
+//                     (None, None) => {
+//                         let xid = get_id_location(v, &mut id, &mut map);
+//                         let aid = get_id_location(a, &mut id, &mut map);
+//                         let bid = get_id_location(b, &mut id, &mut map);
+
+//                         Some(sort_row(vec![(xid, 2), (aid, -1), (bid, -1)]))
+//                     }
+//                     (Some((x, y)), None) => {
+//                         let xid = get_id_location(v, &mut id, &mut map);
+//                         let bid = get_id_location(b, &mut id, &mut map);
+
+//                         Some(sort_row(vec![
+//                             (xid, 2),
+//                             (bid, -1),
+//                             (3000, x as i64),
+//                             (3001, y as i64),
+//                         ]))
+//                     }
+//                     (None, Some((x, y))) => {
+//                         let xid = get_id_location(v, &mut id, &mut map);
+//                         let aid = get_id_location(a, &mut id, &mut map);
+
+//                         Some(sort_row(vec![
+//                             (xid, 2),
+//                             (aid, -1),
+//                             (3000, x as i64),
+//                             (3001, y as i64),
+//                         ]))
+//                     }
+//                     (Some(_), Some(_)) => None,
+//                 }
+//             }
+//         })
+//         .collect_vec();
+
+//     (Matrix { cols: id, rows }, map)
+// }
 
 fn part_b(input: &Input) -> Option<String> {
-    let (mut mat, map) = input_to_mat(input);
+    let (x, y) = find_location(input, "X");
 
-    rref(&mut mat);
+    Some(format!("{x},{y}"))
 
-    let location = match (
-        mat.rows[map["X"]].as_slice(),
-        &mat.rows[map["X"] + 1].as_slice(),
-    ) {
-        ([(_, a), (3000, b)], [(_, c), (3000, d)]) => (b / a, d / c),
-        _ => panic!("ahahahahha"),
-    };
+    // let (mut mat, map) = input_to_mat(input);
+    // rref(&mut mat);
 
-    Some(format!("{},{}", location.0, location.1))
+    // Some(format!("{},{}", location.0, location.1))
 }
 
 pub static DAY: Lazy<day::Day<Input>> = Lazy::new(|| day::Day {

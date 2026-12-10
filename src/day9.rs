@@ -339,6 +339,8 @@ fn flip_dir(dir: usize) -> usize {
 fn part_b(input: &Input) -> Option<String> {
     let mut input = input.clone();
 
+    // print_debug(&input);
+
     let mut union_find = (0..(input.len() * input[0].len())).collect_vec();
 
     let mut count_fixed = count_fixed(&input);
@@ -433,32 +435,32 @@ fn count_fixed(input: &Input) -> usize {
         .sum::<usize>()
 }
 
-fn print_debug(input: &Input) {
-    for r in input {
-        let r: String = r
-            .iter()
-            .map(|t| match t {
-                TileType::Obstruction => '▉',
-                TileType::Wire([false, true, true, false]) => '┌',
-                TileType::Wire([false, true, false, true]) => '┐',
-                TileType::Wire([true, false, true, false]) => '└',
-                TileType::Wire([true, false, false, true]) => '┘',
-                TileType::Wire([true, true, false, false]) => '│',
-                TileType::Wire([false, false, true, true]) => '─',
-                TileType::Wire([true, false, false, false]) => '╵',
-                TileType::Wire([false, true, false, false]) => '╷',
-                TileType::Wire([false, false, true, false]) => '╶',
-                TileType::Wire([false, false, false, true]) => '╴',
-                TileType::Wire([false, false, false, false]) => ' ',
-                _ => {
-                    panic!()
-                }
-            })
-            .collect();
+// fn print_debug(input: &Input) {
+//     for r in input {
+//         let r: String = r
+//             .iter()
+//             .map(|t| match t {
+//                 TileType::Obstruction => '▉',
+//                 TileType::Wire([false, true, true, false]) => '┌',
+//                 TileType::Wire([false, true, false, true]) => '┐',
+//                 TileType::Wire([true, false, true, false]) => '└',
+//                 TileType::Wire([true, false, false, true]) => '┘',
+//                 TileType::Wire([true, true, false, false]) => '│',
+//                 TileType::Wire([false, false, true, true]) => '─',
+//                 TileType::Wire([true, false, false, false]) => '╵',
+//                 TileType::Wire([false, true, false, false]) => '╷',
+//                 TileType::Wire([false, false, true, false]) => '╶',
+//                 TileType::Wire([false, false, false, true]) => '╴',
+//                 TileType::Wire([false, false, false, false]) => ' ',
+//                 _ => {
+//                     panic!()
+//                 }
+//             })
+//             .collect();
 
-        print!("{r}\n");
-    }
-}
+//         print!("{r}\n");
+//     }
+// }
 
 pub static DAY: Lazy<day::Day<Input>> = Lazy::new(|| day::Day {
     // do not touch

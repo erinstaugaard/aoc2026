@@ -1,5 +1,4 @@
 use crate::day;
-use itertools::Itertools;
 use once_cell::sync::Lazy;
 use smallvec::SmallVec;
 use std::collections::{HashMap, HashSet};
@@ -242,7 +241,7 @@ fn find_location<'a>(input: &'a Input, arg: &'a str) -> (i32, i32) {
     let mut locs = HashMap::new();
 
     compute_location(input, arg, &mut locs, &mut HashSet::new()).unwrap_or_else(|| {
-        let (mut mat, map) = input_to_mat(input, arg, &mut locs);
+        let (mut mat, _) = input_to_mat(input, arg, &mut locs);
 
         rref(&mut mat);
 

@@ -483,6 +483,6 @@ mod tests {
 
     #[test]
     fn finalanswer() {
-        utils::finalanswerrange(9, &DAY, None, None, vec![], Some(8500973058), None, vec![]);
+        utils::finalanswer(9, &DAY, Some("7917708420"), Some("8759181379"), false);
     }
 }
